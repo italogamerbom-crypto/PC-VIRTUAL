@@ -1,0 +1,54 @@
+
+name: PC Virtual
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pc-virtual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Atualizar sistema
+        run: |
+          sudo apt-get update
+
+      - name: Instalar ambiente gráfico
+        run: |
+          sudo apt-get install -y \
+            xfce4 \
+            xfce4-goodies \
+            firefox \
+            novnc \
+            websockify \
+            tigervnc-standalone-server \
+            tigervnc-tools
+
+      - name: Configurar desktop
+        run: |
+          mkdir -p ~/.vnc
+          echo "virtualpc" | vncpasswd -f > ~/.vnc/passwd
+          chmod 600 ~/.vnc/passwd
+
+          cat > ~/.vnc/xstartup <<'EOF'
+          #!/bin/sh
+          unset SESSION_MANAGER
+          unset DBUS_SESSION_BUS_ADDRESS
+          startxfce4 &
+          EOF
+
+          chmod +x ~/.vnc/xstartup
+
+      - name: Iniciar desktop virtual
+        run: |
+          vncserver :1 -geometry 1280x720 -depth 24
+          websockify --web=/usr/share/novnc/ 6080 localhost:5901 &
+          sleep 5
+
+      - name: Manter sessão ativa
+        run: |
+          echo "Desktop iniciado."
+          echo "O ambiente é temporário e não possui acesso remoto público configurado."
+          sleep 21000
+          
